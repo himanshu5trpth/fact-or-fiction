@@ -124,6 +124,7 @@ Subcommands:
 - `demo [--retract]` - Run the 3-paper Contradiction Court fixture.
 - `inspect` / `export` - Inspect or export the ledger in `text`, `json`, `jsonld`, `markdown`, or `html`.
 - `ingest --input <bundle.json>` - Ingest a receipt and assertions bundle.
+- `import --input <file.bib|file.json> [--kind {bibtex,crossref,retraction-watch}]` - Import BibTeX or Crossref/Retraction Watch metadata JSON as immutable `SourceReceipt` records (offline, stdlib only). Receipts carry the normalized DOI, and any DOI with a retraction notice automatically triggers ATMS belief surgery on matching stored sources. `--dry-run` parses without writing.
 - `check <subject> [--predicate <pred>]` - Check Belnap state for a claim.
 - `conflicts` - Run Contradiction Court across active assertions.
 - `revise <source_id> --reason <text> [--at <iso>]` - Retract or expire a source via ATMS surgery.

@@ -1,0 +1,11 @@
+{
+  "records": [
+    {
+      "DOI of retracted article": "10.1000/fake.2022.999",
+      "DOI of retraction notice": "10.1000/fake.2025.900",
+      "Retraction Date": "2025-02-01",
+      "Title": "Anomalous Preprint on Latency",
+      "Reason": "Clock drift invalidated timestamps"
+    }
+  ]
+}

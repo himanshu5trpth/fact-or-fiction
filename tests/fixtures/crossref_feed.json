@@ -1,0 +1,51 @@
+{
+  "status": "ok",
+  "message-type": "work-list",
+  "message": {
+    "total-results": 3,
+    "items": [
+      {
+        "DOI": "10.1000/fake.2024.001",
+        "type": "journal-article",
+        "title": ["Rapid Neuro-Response Latency Trial"],
+        "author": [
+          {"given": "Jane", "family": "Smith"},
+          {"given": "John", "family": "Doe"}
+        ],
+        "container-title": ["Journal of Trials"],
+        "publisher": "Example Publisher",
+        "published": {"date-parts": [[2024, 3, 10]]},
+        "abstract": "<jats:p>Drug-X reduced mean response latency by 120 ms in adult-icu.</jats:p>",
+        "update-to": [
+          {
+            "DOI": "10.1000/fake.2024.002",
+            "type": "retraction",
+            "updated": {"date-time": "2025-01-15T00:00:00Z"}
+          }
+        ]
+      },
+      {
+        "DOI": "10.1000/fake.2024.010",
+        "type": "journal-article",
+        "title": ["Independent Replication of Latency Trial"],
+        "author": [{"given": "Carol", "family": "Clean"}],
+        "container-title": ["Journal of Trials"],
+        "publisher": "Example Publisher",
+        "published": {"date-parts": [[2024, 7, 15]]}
+      },
+      {
+        "DOI": "10.1000/fake.2025.900",
+        "type": "journal-article",
+        "title": ["Retraction Note: Anomalous Preprint on Latency"],
+        "author": [{"given": "Editor", "family": "Board"}],
+        "container-title": ["Journal of Trials"],
+        "published": {"date-parts": [[2025, 2, 1]]},
+        "relation": {
+          "is-retraction-of": [
+            {"id-type": "doi", "id": "10.1000/fake.2022.999"}
+          ]
+        }
+      }
+    ]
+  }
+}

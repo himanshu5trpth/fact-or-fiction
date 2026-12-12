@@ -389,6 +389,7 @@ class EvidenceCourt:
                 retracted=is_retracted,
                 retracted_at=r.retracted_at if is_retracted else None,
                 retraction_reason=r.retraction_reason if is_retracted else None,
+                doi=r.doi,
             )
             visible_receipts.append(effective_r)
             if not is_retracted:

@@ -28,6 +28,25 @@ class ConflictKind(str, Enum):
     CONTRADICTION = "CONTRADICTION"
 
 
+def normalize_doi(raw: str | None) -> str | None:
+    """Normalize a DOI: strip resolver/``doi:`` prefixes, whitespace, and case."""
+    if raw is None:
+        return None
+    text = str(raw).strip()
+    for prefix in (
+        "https://doi.org/",
+        "http://doi.org/",
+        "https://dx.doi.org/",
+        "http://dx.doi.org/",
+        "doi:",
+    ):
+        if text.lower().startswith(prefix):
+            text = text[len(prefix) :]
+            break
+    text = text.strip().strip(".").lower()
+    return text or None
+
+
 def compute_span_hash(
     source_id: str, quote: str, char_start: int, char_end: int
 ) -> str:
@@ -50,8 +69,10 @@ class SourceReceipt:
     retracted: bool = False
     retracted_at: str | None = None
     retraction_reason: str | None = None
+    doi: str | None = None
 
     def __post_init__(self) -> None:
+        object.__setattr__(self, "doi", normalize_doi(self.doi))
         if self.char_start < 0 or self.char_end < self.char_start:
             raise ValueError(
                 f"Invalid span bounds [{self.char_start}, {self.char_end}] "

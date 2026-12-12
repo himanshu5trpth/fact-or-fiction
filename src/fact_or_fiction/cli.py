@@ -11,6 +11,16 @@ from typing import Any
 
 from . import __version__
 from .engine import EvidenceCourt, build_demo_court
+from .importers import (
+    ImportResult,
+    extract_retraction_notices,
+    import_bibtex,
+    import_crossref_json,
+    import_retraction_watch_json,
+    parse_bibtex,
+    parse_crossref_json,
+    sniff_import_kind,
+)
 from .mcp_server import serve_stdio
 from .models import ActionIntent, SourceReceipt
 from .policy import PolicyGuard, PolicyViolation
@@ -61,6 +71,19 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_ing = sub.add_parser("ingest", parents=[shared], help="Ingest a JSON bundle of receipt + assertions")
     p_ing.add_argument("--input", "-i", required=True, help="JSON file containing {receipt, assertions}")
+
+    p_imp = sub.add_parser(
+        "import",
+        parents=[shared],
+        help="Import BibTeX or Crossref/Retraction Watch JSON as SourceReceipts (auto-retracts DOIs)",
+    )
+    p_imp.add_argument("--input", "-i", required=True, help="Input .bib or JSON feed file")
+    p_imp.add_argument(
+        "--kind",
+        choices=["auto", "bibtex", "crossref", "retraction-watch"],
+        default="auto",
+        help="Input kind (default: auto-detect)",
+    )
 
     p_chk = sub.add_parser("check", parents=[shared], help="Check Belnap truth value for a subject/predicate")
     p_chk.add_argument("subject", help="Subject identifier (e.g. Drug-X)")
@@ -239,6 +262,54 @@ def main(argv: list[str] | None = None) -> int:
                 else f"Ingested {len(ingested)} assertions under receipt {receipt.source_id}.",
                 args,
             )
+            return 0
+
+        if args.command == "import":
+            in_path = Path(args.input)
+            if not in_path.exists():
+                sys.stderr.write(f"Error: input file not found: {in_path}\n")
+                return 2
+            text = in_path.read_text(encoding="utf-8")
+            kind = args.kind
+            if kind == "auto":
+                kind = (
+                    "bibtex"
+                    if in_path.suffix.lower() == ".bib"
+                    else sniff_import_kind(text)
+                )
+            if args.dry_run:
+                if kind == "bibtex":
+                    parsed = parse_bibtex(text)
+                    notices: list = []
+                elif kind == "crossref":
+                    parsed = parse_crossref_json(text)
+                    notices = extract_retraction_notices(text)
+                else:
+                    parsed = []
+                    notices = extract_retraction_notices(text)
+                result = ImportResult(receipts=parsed, notices=notices)
+                _emit(
+                    f"[dry-run] Would import {len(parsed)} receipts"
+                    f" ({kind}) with {len(notices)} retraction notice(s).",
+                    args,
+                )
+                return 0
+            court = _load_court(args, read_only=False)
+            if kind == "bibtex":
+                result = import_bibtex(court, text)
+            elif kind == "crossref":
+                result = import_crossref_json(court, text)
+            else:
+                result = import_retraction_watch_json(court, text)
+            if args.format in ("json", "jsonld"):
+                _emit(json.dumps(result.to_dict(), indent=2), args)
+            else:
+                lines = [
+                    f"Imported {len(result.receipts)} receipts ({kind}).",
+                    f"Retraction notices: {len(result.notices)}.",
+                    f"ATMS-retracted sources: {result.retracted_source_ids or 'none'}.",
+                ]
+                _emit("\n".join(lines), args)
             return 0
 
         if args.command == "revise":

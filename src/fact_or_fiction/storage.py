@@ -54,7 +54,8 @@ class EvidenceStore:
                 span_hash TEXT NOT NULL,
                 retracted INTEGER NOT NULL DEFAULT 0,
                 retracted_at TEXT,
-                retraction_reason TEXT
+                retraction_reason TEXT,
+                doi TEXT
             );
 
             CREATE TABLE IF NOT EXISTS assertions (
@@ -84,6 +85,13 @@ class EvidenceStore:
             );
             """
         )
+        # Migrate ledgers created before the doi column existed.
+        columns = {
+            row["name"]
+            for row in self._conn.execute("PRAGMA table_info(receipts)").fetchall()
+        }
+        if "doi" not in columns:
+            self._conn.execute("ALTER TABLE receipts ADD COLUMN doi TEXT")
         self._conn.commit()
 
     def close(self) -> None:
@@ -94,12 +102,13 @@ class EvidenceStore:
             """
             INSERT INTO receipts (
                 source_id, title, quote, char_start, char_end,
-                recorded_at, span_hash, retracted, retracted_at, retraction_reason
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                recorded_at, span_hash, retracted, retracted_at, retraction_reason, doi
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(source_id) DO UPDATE SET
                 retracted=excluded.retracted,
                 retracted_at=excluded.retracted_at,
-                retraction_reason=excluded.retraction_reason
+                retraction_reason=excluded.retraction_reason,
+                doi=COALESCE(excluded.doi, receipts.doi)
             """,
             (
                 receipt.source_id,
@@ -112,6 +121,7 @@ class EvidenceStore:
                 1 if receipt.retracted else 0,
                 receipt.retracted_at,
                 receipt.retraction_reason,
+                receipt.doi,
             ),
         )
         self._append_event("RECEIPT_UPSERT", receipt.to_dict(), receipt.recorded_at)
@@ -187,6 +197,7 @@ class EvidenceStore:
                 retracted=bool(r["retracted"]),
                 retracted_at=r["retracted_at"],
                 retraction_reason=r["retraction_reason"],
+                doi=r["doi"],
             )
             for r in rows
         ]
